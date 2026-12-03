@@ -13,6 +13,8 @@ A tiny, fast screenshot tool for Windows. Press **Ctrl+Shift+S**, drag over part
 
 > **Windows only for now.** Squirrel 0.1 is the first release and runs on Windows 10 and 11. Linux and macOS versions will be published later.
 
+Full documentation: **[docs.sqrl.abdullahcxd.org](https://docs.sqrl.abdullahcxd.org)**
+
 ## Install
 
 On Windows 10 or 11, download `SquirrelSetup-<version>.exe` from the [Releases page](https://github.com/SquirrelScreenshot/squirrel/releases) and run it. It installs for your user only, so it doesn't ask for admin rights, and it can start Squirrel when you sign in. Prefer no installer? Download the portable `squirrel.exe` instead.
