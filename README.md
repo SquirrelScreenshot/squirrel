@@ -1,0 +1,62 @@
+# Squirrel
+
+A tiny, fast screenshot tool for Windows. Press **Ctrl+Shift+S**, drag over part of the screen, and a link to it is on your clipboard.
+
+- **Fast and light:** a 3 MB native app that idles at about 15 MB of memory in the system tray.
+- **Sharp:** captures at your screen's real resolution, so nothing is scaled or blurred, and saves lossless PNGs.
+- **Yours to delete:** every upload can be removed from the tray menu with **Delete last upload**.
+- **Self-hostable:** point it at your own [Squirrel server](https://github.com/SquirrelScreenshot/squirrel-server), or at `localhost` while testing.
+
+## Install
+
+Download `SquirrelSetup-<version>.exe` from the [Releases page](https://github.com/SquirrelScreenshot/squirrel/releases) and run it. It installs for your user only, so it doesn't ask for admin rights, and it can start Squirrel when you sign in. Prefer no installer? Download the portable `squirrel.exe` instead.
+
+The app isn't code-signed yet, so Windows SmartScreen may warn you. Choose **More info → Run anyway**. Each release lists SHA-256 checksums in `SHA256SUMS.txt`.
+
+## Use
+
+| Action | How |
+|---|---|
+| Capture | **Ctrl+Shift+S**, or **Capture** in the tray menu |
+| Select | Drag. Release to finish. |
+| Cancel | **Esc** or right-click |
+| Delete your last upload | Tray menu → **Delete last upload** |
+
+Every capture is also saved to `Pictures\Squirrel`. If an upload fails, the image itself is copied to the clipboard instead of a link. Hover over the tray icon to see what happened with your last capture.
+
+## Settings
+
+Tray menu → **Settings…** opens `%APPDATA%\Squirrel\settings.json`. After editing it, choose **Reload settings**.
+
+| Setting | Default | |
+|---|---|---|
+| `hotkey` | `control+shift+KeyS` | Modifiers then a key, e.g. `alt+KeyQ` or `F12` |
+| `saveDir` | `Pictures\Squirrel` | Where every capture is saved |
+| `server` | the public Squirrel server | Your own server's address, `http://localhost:3000` for testing, or empty to never upload |
+| `uploadKey` | empty | Only for private servers that set `UPLOAD_KEY` |
+
+The server must use `https://`. Plain `http://` is only accepted for `localhost`, so screenshots are never sent unencrypted over a network.
+
+## Privacy
+
+Squirrel uploads only the area you select, and only to the server in your settings. The server removes hidden metadata from images. Each upload comes with a private delete token, stored in `%APPDATA%\Squirrel\history.json`. That token is the only way to delete the upload, so keep that file private.
+
+## Build from source
+
+Needs Rust and, for the installer, [NSIS](https://nsis.sourceforge.io).
+
+```powershell
+cargo run                      # run a debug build
+cargo test
+.\installer\build.ps1          # release build + target\installer\SquirrelSetup-<version>.exe
+```
+
+No Visual Studio build tools? Use the GNU toolchain with MinGW instead: `rustup toolchain install stable-x86_64-pc-windows-gnu`, then `.\installer\build.ps1 -Toolchain stable-x86_64-pc-windows-gnu`.
+
+The logo is ASCII pixel art in `src/logo.rs`. After changing it, run `cargo run --example export_icons` to regenerate `assets/squirrel.ico`.
+
+To release, bump `version` in `Cargo.toml`, commit, and push a matching tag such as `v0.2.0`. GitHub Actions builds the installer and publishes the release.
+
+## License
+
+MIT
