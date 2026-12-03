@@ -4,16 +4,18 @@
 
 A tiny, fast screenshot tool for Windows. Press **Ctrl+Shift+S**, drag over part of the screen, and a link to it is on your clipboard.
 
-<img src="docs/showcase.gif" alt="Squirrel capturing part of a chart with Ctrl+Shift+S, then the link unfurling into a preview in a chat" width="720">
+<p align="center"><img src="docs/showcase.gif" alt="Squirrel capturing part of a chart with Ctrl+Shift+S, then the link unfurling into a preview in a chat" width="720"></p>
 
 - **Fast and light:** a 3 MB native app that idles at about 15 MB of memory in the system tray.
 - **Sharp:** captures at your screen's real resolution, so nothing is scaled or blurred, and saves lossless PNGs.
 - **Yours to delete:** every upload can be removed from the tray menu with **Delete last upload**.
 - **Self-hostable:** point it at your own [Squirrel server](https://github.com/SquirrelScreenshot/squirrel-server), or at `localhost` while testing.
 
+> **Windows only for now.** Squirrel 0.1 is the first release and runs on Windows 10 and 11. Linux and macOS versions will be published later.
+
 ## Install
 
-Download `SquirrelSetup-<version>.exe` from the [Releases page](https://github.com/SquirrelScreenshot/squirrel/releases) and run it. It installs for your user only, so it doesn't ask for admin rights, and it can start Squirrel when you sign in. Prefer no installer? Download the portable `squirrel.exe` instead.
+On Windows 10 or 11, download `SquirrelSetup-<version>.exe` from the [Releases page](https://github.com/SquirrelScreenshot/squirrel/releases) and run it. It installs for your user only, so it doesn't ask for admin rights, and it can start Squirrel when you sign in. Prefer no installer? Download the portable `squirrel.exe` instead.
 
 The app isn't code-signed yet, so Windows SmartScreen may warn you. Choose **More info → Run anyway**. Each release lists SHA-256 checksums in `SHA256SUMS.txt`.
 
