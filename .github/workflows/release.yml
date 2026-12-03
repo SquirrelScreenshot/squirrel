@@ -32,6 +32,10 @@ jobs:
         shell: pwsh
         run: ./installer/build.ps1
 
+      - name: Test the installer
+        shell: pwsh
+        run: ./installer/test.ps1
+
       - name: Publish release
         shell: pwsh
         env:

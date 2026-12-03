@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a security problem
+    url: https://github.com/SquirrelScreenshot/squirrel/security/advisories/new
+    about: Please report vulnerabilities privately, not as a public issue.
+  - name: Problem with the server
+    url: https://github.com/SquirrelScreenshot/squirrel-server/issues/new/choose
+    about: Uploads failing on your own server, or a bug in squirrel-server itself.

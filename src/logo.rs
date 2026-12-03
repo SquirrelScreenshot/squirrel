@@ -35,11 +35,20 @@ const RADIUS: f32 = 3.0;
 
 fn color_at(x: f32, y: f32) -> Option<[u8; 3]> {
     let size = 16.0 + 2.0 * PAD;
-    let (dx, dy) = ((RADIUS - x).max(x - (size - RADIUS)).max(0.0), (RADIUS - y).max(y - (size - RADIUS)).max(0.0));
-    if !(0.0..size).contains(&x) || !(0.0..size).contains(&y) || dx * dx + dy * dy > RADIUS * RADIUS { return None; }
+    let (dx, dy) = (
+        (RADIUS - x).max(x - (size - RADIUS)).max(0.0),
+        (RADIUS - y).max(y - (size - RADIUS)).max(0.0),
+    );
+    if !(0.0..size).contains(&x) || !(0.0..size).contains(&y) || dx * dx + dy * dy > RADIUS * RADIUS
+    {
+        return None;
+    }
     let (mx, my) = (x - PAD, y - PAD);
-    if (0.0..16.0).contains(&mx) && (0.0..16.0).contains(&my) {
-        if let Some(c) = color(MAP[my as usize].as_bytes()[mx as usize]) { return Some(c); }
+    if (0.0..16.0).contains(&mx)
+        && (0.0..16.0).contains(&my)
+        && let Some(c) = color(MAP[my as usize].as_bytes()[mx as usize])
+    {
+        return Some(c);
     }
     Some(TILE)
 }
@@ -57,12 +66,17 @@ pub fn render(size: u32) -> Vec<u8> {
                     let x = (px as f32 + (sx as f32 + 0.5) / SS as f32) * scale;
                     let y = (py as f32 + (sy as f32 + 0.5) / SS as f32) * scale;
                     if let Some(c) = color_at(x, y) {
-                        for i in 0..3 { sum[i] += c[i] as u32; }
+                        for i in 0..3 {
+                            sum[i] += c[i] as u32;
+                        }
                         hits += 1;
                     }
                 }
             }
-            if hits == 0 { out.extend([0; 4]); continue; }
+            if hits == 0 {
+                out.extend([0; 4]);
+                continue;
+            }
             out.extend(sum.map(|s| (s / hits) as u8));
             out.push((hits * 255 / (SS * SS)) as u8);
         }
@@ -75,7 +89,12 @@ mod tests {
     #[test]
     fn map_is_16_by_16_with_known_colours() {
         assert!(super::MAP.iter().all(|row| row.len() == 16));
-        assert!(super::MAP.iter().flat_map(|r| r.bytes()).all(|c| c == b'.' || super::color(c).is_some()));
+        assert!(
+            super::MAP
+                .iter()
+                .flat_map(|r| r.bytes())
+                .all(|c| c == b'.' || super::color(c).is_some())
+        );
     }
 
     #[test]

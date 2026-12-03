@@ -3,11 +3,74 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
-  build:
+  lint:
+    name: Format and lint
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: cargo fmt --check
+      - run: cargo clippy --all-targets --locked -- -D warnings
+
+  test:
+    name: Unit tests
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v5
       - run: cargo test --locked
-      - run: cargo build --release --locked
+
+  e2e:
+    name: Upload end to end
+    # Runs the app's real upload and delete code against the latest squirrel-server.
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/checkout@v5
+        with:
+          repository: SquirrelScreenshot/squirrel-server
+          path: server
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+        working-directory: server
+      - name: Start the server
+        shell: pwsh
+        run: |
+          $env:PORT = '3000'
+          $env:UPLOAD_PATH = "$env:RUNNER_TEMP\uploads"
+          Start-Process bun -ArgumentList 'src/index.ts' -WorkingDirectory server `
+            -RedirectStandardOutput "$env:RUNNER_TEMP\server.log" -RedirectStandardError "$env:RUNNER_TEMP\server-error.log"
+          for ($i = 0; $i -lt 30; $i++) {
+            try { Invoke-WebRequest http://localhost:3000/ -UseBasicParsing | Out-Null; exit 0 } catch { Start-Sleep 1 }
+          }
+          Get-Content "$env:RUNNER_TEMP\server*.log"
+          throw 'The server did not start'
+      - run: cargo test --locked -- --ignored
+        env:
+          SQUIRREL_TEST_SERVER: http://localhost:3000
+      - name: Server log
+        if: always()
+        shell: pwsh
+        run: Get-Content "$env:RUNNER_TEMP\server*.log" -ErrorAction SilentlyContinue
+
+  installer:
+    name: Installer
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Install NSIS
+        shell: pwsh
+        run: |
+          choco install nsis -y --no-progress
+          "C:\Program Files (x86)\NSIS" | Out-File -Append $env:GITHUB_PATH
+      - name: Build the installer
+        shell: pwsh
+        run: ./installer/build.ps1
+      - name: Install, run and uninstall it
+        shell: pwsh
+        run: ./installer/test.ps1

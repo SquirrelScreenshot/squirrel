@@ -9,7 +9,9 @@ use image::codecs::ico::{IcoEncoder, IcoFrame};
 fn ico(sizes: &[u32]) -> Vec<u8> {
     let frames: Vec<IcoFrame> = sizes
         .iter()
-        .map(|&s| IcoFrame::as_png(&logo::render(s), s, s, image::ExtendedColorType::Rgba8).unwrap())
+        .map(|&s| {
+            IcoFrame::as_png(&logo::render(s), s, s, image::ExtendedColorType::Rgba8).unwrap()
+        })
         .collect();
     let mut out = Vec::new();
     IcoEncoder::new(&mut out).encode_images(&frames).unwrap();

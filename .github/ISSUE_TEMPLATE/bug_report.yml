@@ -1,0 +1,59 @@
+name: Bug report
+description: Something in the Squirrel app doesn't work as it should.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting this. Please don't attach screenshots that show anything private, and never share your `history.json`: it holds the delete tokens for your uploads.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, and what happened instead?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Press Ctrl+Shift+S
+        2. Drag over …
+        3. …
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Squirrel version
+      description: Shown in Settings → Apps → Installed apps, or the release you downloaded.
+      placeholder: "0.1.1"
+    validations:
+      required: true
+  - type: dropdown
+    id: windows
+    attributes:
+      label: Windows version
+      options: [Windows 11, Windows 10, Other]
+    validations:
+      required: true
+  - type: dropdown
+    id: install
+    attributes:
+      label: How did you install it?
+      options: [Installer, Portable squirrel.exe, Built from source]
+    validations:
+      required: true
+  - type: dropdown
+    id: server
+    attributes:
+      label: Which server does it upload to?
+      options: [The default server, My own server, localhost, None (uploads turned off)]
+    validations:
+      required: true
+  - type: textarea
+    id: setup
+    attributes:
+      label: Anything unusual about your setup?
+      description: Several monitors, display scaling above 100%, a custom hotkey, the tray tooltip's message after the problem…
