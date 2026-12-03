@@ -2,6 +2,8 @@
 
 mod logo;
 mod overlay;
+mod settings;
+mod settings_ui;
 
 use std::{
     error::Error,
@@ -20,6 +22,7 @@ use image::{
 };
 use overlay::{Action, Overlay};
 use serde::{Deserialize, Serialize};
+use settings::{APP, Settings, check_server};
 use tray_icon::{
     Icon, TrayIcon, TrayIconBuilder,
     menu::{Menu, MenuEvent, MenuItem, PredefinedMenuItem},
@@ -30,30 +33,6 @@ use winit::{
     event_loop::{ActiveEventLoop, EventLoop, EventLoopProxy},
     window::WindowId,
 };
-
-const APP: &str = "Squirrel";
-/// Where a fresh install uploads. Users point `server` at their own instance, or http://localhost:3000 to test.
-const DEFAULT_SERVER: &str = "https://sqrl.abdullahcxd.org";
-
-#[derive(Serialize, Deserialize, Clone)]
-#[serde(rename_all = "camelCase", default)]
-struct Settings {
-    hotkey: String,
-    save_dir: PathBuf,
-    server: String,     // empty = don't upload, copy the image itself
-    upload_key: String, // only for servers that set UPLOAD_KEY; public servers need none
-}
-
-impl Default for Settings {
-    fn default() -> Self {
-        Settings {
-            hotkey: "control+shift+KeyS".into(),
-            save_dir: dirs::picture_dir().unwrap_or_default().join(APP),
-            server: DEFAULT_SERVER.into(),
-            upload_key: String::new(),
-        }
-    }
-}
 
 /// One of your uploads, kept so it can be deleted later. The delete token is the only proof you own it.
 #[derive(Serialize, Deserialize)]
@@ -69,6 +48,7 @@ enum UserEvent {
     Menu(MenuEvent),
     Hotkey(GlobalHotKeyEvent),
     Status(String),
+    SettingsClosed,
 }
 
 struct Items {
@@ -76,7 +56,6 @@ struct Items {
     delete_last: MenuItem,
     folder: MenuItem,
     settings: MenuItem,
-    reload: MenuItem,
     quit: MenuItem,
 }
 
@@ -89,30 +68,20 @@ struct App {
     items: Items,
     tray: Option<TrayIcon>, // kept alive here, the icon disappears when dropped
     overlay: Option<Overlay>,
+    settings_open: bool,
 }
 
 impl App {
-    fn settings_file(&self) -> PathBuf {
-        self.dir.join("settings.json")
+    fn load_settings(&mut self) {
+        let file = settings::file();
+        if !file.exists() {
+            let _ = Settings::default().save(&file);
+        }
+        self.settings = Settings::load(&file);
+        self.register_hotkey();
     }
 
-    fn load_settings(&mut self) {
-        let file = self.settings_file();
-        if !file.exists() {
-            let _ = fs::create_dir_all(&self.dir);
-            let _ = fs::write(
-                &file,
-                serde_json::to_string_pretty(&Settings::default()).unwrap(),
-            );
-        }
-        self.settings = fs::read_to_string(&file)
-            .map_err(|e| e.to_string())
-            .and_then(|s| serde_json::from_str(&s).map_err(|e| e.to_string()))
-            .unwrap_or_else(|e| {
-                eprintln!("Bad settings.json, using defaults: {e}");
-                Settings::default()
-            });
-
+    fn register_hotkey(&mut self) {
         if let Some(old) = self.hotkey.take() {
             let _ = self.hotkeys.unregister(old);
         }
@@ -122,6 +91,30 @@ impl App {
                 Err(e) => eprintln!("Failed to register hotkey {}: {e}", self.settings.hotkey),
             },
             Err(e) => eprintln!("Invalid hotkey {}: {e}", self.settings.hotkey),
+        }
+    }
+
+    /// Opens the settings window as its own process. The hotkey is paused meanwhile, so pressing
+    /// the current shortcut while recording a new one doesn't start a capture.
+    fn open_settings(&mut self) {
+        if self.settings_open {
+            return;
+        }
+        let child =
+            std::env::current_exe().and_then(|exe| Command::new(exe).arg("--settings").spawn());
+        match child {
+            Ok(mut child) => {
+                self.settings_open = true;
+                if let Some(hk) = self.hotkey.take() {
+                    let _ = self.hotkeys.unregister(hk);
+                }
+                let proxy = self.proxy.clone();
+                std::thread::spawn(move || {
+                    let _ = child.wait();
+                    let _ = proxy.send_event(UserEvent::SettingsClosed);
+                });
+            }
+            Err(e) => eprintln!("Couldn't open settings: {e}"),
         }
     }
 
@@ -163,7 +156,6 @@ impl ApplicationHandler<UserEvent> for App {
             &sep,
             &i.folder,
             &i.settings,
-            &i.reload,
             &sep2,
             &i.quit,
         ])
@@ -186,6 +178,10 @@ impl ApplicationHandler<UserEvent> for App {
                 self.capture(el)
             }
             UserEvent::Hotkey(_) => {}
+            UserEvent::SettingsClosed => {
+                self.settings_open = false;
+                self.load_settings(); // picks up whatever was saved, and turns the hotkey back on
+            }
             UserEvent::Status(text) => {
                 println!("{text}");
                 if let Some(tray) = &self.tray {
@@ -202,9 +198,7 @@ impl ApplicationHandler<UserEvent> for App {
                 } else if id == self.items.folder.id() {
                     open(&self.settings.save_dir)
                 } else if id == self.items.settings.id() {
-                    open(&self.settings_file())
-                } else if id == self.items.reload.id() {
-                    self.load_settings()
+                    self.open_settings()
                 } else if id == self.items.quit.id() {
                     el.exit()
                 }
@@ -245,7 +239,7 @@ fn save_and_share(s: &Settings, history: &Path, img: &RgbaImage) -> Result<Strin
     fs::write(s.save_dir.join(format!("shot-{ms}.png")), &png)?;
 
     let mut clip = arboard::Clipboard::new()?;
-    if !s.server.is_empty() {
+    if s.upload {
         match upload(s, &png) {
             Ok(up) => {
                 clip.set_text(&up.url)?;
@@ -260,31 +254,12 @@ fn save_and_share(s: &Settings, history: &Path, img: &RgbaImage) -> Result<Strin
         height: img.height() as usize,
         bytes: img.as_raw().into(),
     })?;
-    Ok(if s.server.is_empty() {
+    Ok(if !s.upload {
         "image copied"
     } else {
         "upload failed, image copied instead"
     }
     .into())
-}
-
-/// Screenshots can hold anything on screen, so never send them unencrypted to another machine.
-fn check_server(server: &str) -> Result<&str, String> {
-    let server = server.trim_end_matches('/');
-    let local = ["http://localhost", "http://127.0.0.1", "http://[::1]"]
-        .iter()
-        .any(|p| {
-            server
-                .strip_prefix(p)
-                .is_some_and(|rest| rest.is_empty() || rest.starts_with([':', '/']))
-        });
-    if server.starts_with("https://") || local {
-        Ok(server)
-    } else {
-        Err(format!(
-            "{server} must use https:// (plain http is only allowed for localhost)"
-        ))
-    }
 }
 
 fn upload(s: &Settings, png: &[u8]) -> Result<Upload, Box<dyn Error>> {
@@ -360,6 +335,12 @@ fn open(path: &Path) {
 }
 
 fn main() {
+    if std::env::args().any(|a| a == "--settings") {
+        if let Err(e) = settings_ui::run() {
+            eprintln!("Settings window failed: {e}");
+        }
+        return;
+    }
     let event_loop = EventLoop::<UserEvent>::with_user_event()
         .build()
         .expect("event loop");
@@ -374,7 +355,7 @@ fn main() {
 
     let mut app = App {
         settings: Settings::default(),
-        dir: dirs::config_dir().expect("config dir").join(APP),
+        dir: settings::dir(),
         proxy: event_loop.create_proxy(),
         hotkeys: GlobalHotKeyManager::new().expect("hotkey manager"),
         hotkey: None,
@@ -383,11 +364,11 @@ fn main() {
             delete_last: MenuItem::new("Delete last upload", true, None),
             folder: MenuItem::new("Open screenshots folder", true, None),
             settings: MenuItem::new("Settings…", true, None),
-            reload: MenuItem::new("Reload settings", true, None),
             quit: MenuItem::new("Quit", true, None),
         },
         tray: None,
         overlay: None,
+        settings_open: false,
     };
     app.load_settings();
     event_loop.run_app(&mut app).expect("event loop");
@@ -395,35 +376,12 @@ fn main() {
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    fn default_hotkey_parses() {
-        assert!(
-            super::Settings::default()
-                .hotkey
-                .parse::<global_hotkey::hotkey::HotKey>()
-                .is_ok()
-        );
-    }
-
-    #[test]
-    fn only_https_or_localhost() {
-        use super::check_server;
-        assert_eq!(
-            check_server("https://example.com/"),
-            Ok("https://example.com")
-        );
-        assert!(check_server("http://localhost:3000").is_ok());
-        assert!(check_server("http://127.0.0.1").is_ok());
-        assert!(check_server("http://example.com").is_err());
-        assert!(check_server("http://localhost.evil.com").is_err());
-        assert!(check_server("ftp://x").is_err());
-    }
-
     // Needs a running server: SQUIRREL_TEST_SERVER=http://localhost:3000 cargo test -- --ignored
     #[test]
     #[ignore]
     fn upload_then_delete() {
         let s = super::Settings {
+            upload: true,
             server: std::env::var("SQUIRREL_TEST_SERVER").unwrap(),
             ..Default::default()
         };

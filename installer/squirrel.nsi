@@ -24,7 +24,7 @@ BrandingText " "
 !define MUI_UNICON "..\assets\squirrel.ico"
 !define MUI_ABORTWARNING
 !define MUI_COMPONENTSPAGE_NODESC
-!define MUI_WELCOMEPAGE_TEXT "Squirrel lives in your system tray. Press Ctrl+Shift+S, drag over part of the screen, and the screenshot is saved and its link copied.$\r$\n$\r$\nClick Next to continue."
+!define MUI_WELCOMEPAGE_TEXT "Squirrel lives in your system tray. Press Ctrl+Shift+S, drag over part of the screen, and the screenshot is saved and copied to your clipboard.$\r$\n$\r$\nClick Next to continue."
 !define MUI_FINISHPAGE_RUN "$INSTDIR\${EXE}"
 !define MUI_FINISHPAGE_RUN_TEXT "Start Squirrel now"
 

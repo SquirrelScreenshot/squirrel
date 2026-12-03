@@ -2,11 +2,11 @@
 
 # Squirrel
 
-A tiny, fast screenshot tool for Windows. Press **Ctrl+Shift+S**, drag over part of the screen, and a link to it is on your clipboard.
+A tiny, fast screenshot tool for Windows. Press **Ctrl+Shift+S**, drag over part of the screen, and it's on your clipboard, as an image or, with uploading on, as a shareable link.
 
 <p align="center"><img src="docs/showcase.gif" alt="Squirrel capturing part of a chart with Ctrl+Shift+S, then the link unfurling into a preview in a chat" width="720"></p>
 
-- **Fast and light:** a 3 MB native app that idles at about 15 MB of memory in the system tray.
+- **Fast and light:** a native app that idles at about 13 MB of memory in the system tray.
 - **Sharp:** captures at your screen's real resolution, so nothing is scaled or blurred, and saves lossless PNGs.
 - **Yours to delete:** every upload can be removed from the tray menu with **Delete last upload**.
 - **Self-hostable:** point it at your own [Squirrel server](https://github.com/SquirrelScreenshot/squirrel-server), or at `localhost` while testing.
@@ -30,24 +30,25 @@ The app isn't code-signed yet, so Windows SmartScreen may warn you. Choose **Mor
 | Cancel | **Esc** or right-click |
 | Delete your last upload | Tray menu → **Delete last upload** |
 
-Every capture is also saved to `Pictures\Squirrel`. If an upload fails, the image itself is copied to the clipboard instead of a link. Hover over the tray icon to see what happened with your last capture.
+Every capture is saved to `Pictures\Squirrel` and copied to your clipboard as an image. Nothing leaves your PC unless you turn on uploading. Hover over the tray icon to see what happened with your last capture.
 
 ## Settings
 
-Tray menu → **Settings…** opens `%APPDATA%\Squirrel\settings.json`. After editing it, choose **Reload settings**.
+Choose **Settings…** in the tray menu. Changes apply as soon as you click **Save**.
 
-| Setting | Default | |
-|---|---|---|
-| `hotkey` | `control+shift+KeyS` | Modifiers then a key, e.g. `alt+KeyQ` or `F12` |
-| `saveDir` | `Pictures\Squirrel` | Where every capture is saved |
-| `server` | the public Squirrel server | Your own server's address, `http://localhost:3000` for testing, or empty to never upload |
-| `uploadKey` | empty | Only for private servers that set `UPLOAD_KEY` |
+<p align="center"><img src="docs/settings.png" alt="Squirrel's settings window, with uploading turned on" width="440"></p>
+
+- **Shortcut:** click it, then press the keys you want. Use Ctrl, Alt or Shift with a letter or number, or a function key on its own.
+- **Save screenshots to:** the folder every capture is saved to.
+- **Upload screenshots:** off by default. Turn it on to copy a shareable link instead of the image, then choose the **server**: the public Squirrel server, [your own](https://github.com/SquirrelScreenshot/squirrel-server), or `http://localhost:3000` for testing. **Upload key** is only for private servers that set `UPLOAD_KEY`.
 
 The server must use `https://`. Plain `http://` is only accepted for `localhost`, so screenshots are never sent unencrypted over a network.
 
+The settings window runs as its own small process only while it's open, so the tray app stays at about 13 MB of memory. Settings are stored in `%APPDATA%\Squirrel\settings.json`; set `SQUIRREL_CONFIG_DIR` to keep them somewhere else, for example next to a portable copy.
+
 ## Privacy
 
-Squirrel uploads only the area you select, and only to the server in your settings. The server removes hidden metadata from images. Each upload comes with a private delete token, stored in `%APPDATA%\Squirrel\history.json`. That token is the only way to delete the upload, so keep that file private.
+Uploading is off until you turn it on. Then Squirrel uploads only the area you select, and only to the server in your settings. The server removes hidden metadata from images. Each upload comes with a private delete token, stored in `%APPDATA%\Squirrel\history.json`. That token is the only way to delete the upload, so keep that file private.
 
 ## Build from source
 
