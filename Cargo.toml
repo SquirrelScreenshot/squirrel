@@ -1,6 +1,6 @@
 [package]
 name = "squirrel"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2024"
 description = "A tiny, fast screenshot tool: press a hotkey, drag, and the link is copied."
 license = "MIT"

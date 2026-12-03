@@ -21,7 +21,7 @@ use winit::{
 
 const APP: &str = "Squirrel";
 /// Where a fresh install uploads. Users point `server` at their own instance, or http://localhost:3000 to test.
-const DEFAULT_SERVER: &str = "https://screenie.abdullahcxd.org";
+const DEFAULT_SERVER: &str = "https://sqrl.abdullahcxd.org";
 
 #[derive(Serialize, Deserialize, Clone)]
 #[serde(rename_all = "camelCase", default)]
