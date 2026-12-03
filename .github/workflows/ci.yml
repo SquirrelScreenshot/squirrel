@@ -38,21 +38,25 @@ jobs:
       - uses: oven-sh/setup-bun@v2
       - run: bun install --frozen-lockfile
         working-directory: server
-      - name: Start the server
+      - name: Build the tests
+        run: cargo test --locked --no-run
+      - name: Run the upload tests against the server
+        # One step on purpose: Windows runners stop a step's background processes when the step ends.
         shell: pwsh
+        env:
+          SQUIRREL_TEST_SERVER: http://localhost:3000
         run: |
           $env:PORT = '3000'
           $env:UPLOAD_PATH = "$env:RUNNER_TEMP\uploads"
           Start-Process bun -ArgumentList 'src/index.ts' -WorkingDirectory server `
             -RedirectStandardOutput "$env:RUNNER_TEMP\server.log" -RedirectStandardError "$env:RUNNER_TEMP\server-error.log"
-          for ($i = 0; $i -lt 30; $i++) {
-            try { Invoke-WebRequest http://localhost:3000/ -UseBasicParsing | Out-Null; exit 0 } catch { Start-Sleep 1 }
+          $up = $false
+          for ($i = 0; $i -lt 30 -and -not $up; $i++) {
+            try { Invoke-WebRequest http://localhost:3000/ -UseBasicParsing | Out-Null; $up = $true } catch { Start-Sleep 1 }
           }
-          Get-Content "$env:RUNNER_TEMP\server*.log"
-          throw 'The server did not start'
-      - run: cargo test --locked -- --ignored
-        env:
-          SQUIRREL_TEST_SERVER: http://localhost:3000
+          if (-not $up) { Get-Content "$env:RUNNER_TEMP\server*.log"; throw 'The server did not start' }
+          cargo test --locked -- --ignored
+          exit $LASTEXITCODE
       - name: Server log
         if: always()
         shell: pwsh
