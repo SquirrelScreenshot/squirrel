@@ -1,5 +1,8 @@
 blank_issues_enabled: false
 contact_links:
+  - name: Ask a question
+    url: https://discord.gg/N5qhJW4G9T
+    about: For help and questions, join the Squirrel Discord.
   - name: Report a security problem
     url: https://github.com/SquirrelScreenshot/squirrel/security/advisories/new
     about: Please report vulnerabilities privately, not as a public issue.

@@ -1,0 +1,59 @@
+﻿{
+    "date":  "2026-12-04",
+    "machine":  {
+                    "cpu":  "Intel(R) Core(TM) Ultra 9 285H",
+                    "threads":  16,
+                    "ramMB":  32253,
+                    "os":  "Microsoft Windows 11 Pro"
+                },
+    "method":  "Median of 3 runs per app. Each run: start the app, wait 10 s, then sample its whole process tree for 30 s while it idles in the tray.",
+    "results":  [
+                    {
+                        "app":  "Squirrel",
+                        "version":  "0.2.0",
+                        "cpuPercent":  0,
+                        "ramMB":  12.7,
+                        "ramPercent":  0.039,
+                        "privateMB":  2.4,
+                        "processes":  1,
+                        "diskMB":  7.9
+                    },
+                    {
+                        "app":  "ShareX",
+                        "version":  "22.5.0",
+                        "cpuPercent":  0.006,
+                        "ramMB":  236.9,
+                        "ramPercent":  0.735,
+                        "privateMB":  128.7,
+                        "processes":  1,
+                        "diskMB":  516.7
+                    },
+                    {
+                        "app":  "Greenshot",
+                        "version":  "1.3.328",
+                        "cpuPercent":  0.003,
+                        "ramMB":  68,
+                        "ramPercent":  0.211,
+                        "privateMB":  45.7,
+                        "processes":  1,
+                        "diskMB":  9.4
+                    },
+                    {
+                        "app":  "Flameshot",
+                        "version":  "15.0.0",
+                        "cpuPercent":  0.003,
+                        "ramMB":  38.4,
+                        "ramPercent":  0.119,
+                        "privateMB":  8,
+                        "processes":  1,
+                        "diskMB":  95
+                    }
+                ],
+    "capture":  {
+                    "hotkeyToOverlayMs":  48,
+                    "peakRamMB":  54,
+                    "idleRamBeforeMB":  12.7,
+                    "idleRamAfterMB":  17.8,
+                    "screen":  "1920x1080"
+                }
+}

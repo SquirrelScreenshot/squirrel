@@ -6,14 +6,27 @@ A tiny, fast screenshot tool for Windows. Press **Ctrl+Shift+S**, drag over part
 
 <p align="center"><img src="docs/showcase.gif" alt="Squirrel capturing part of a chart with Ctrl+Shift+S, then the link unfurling into a preview in a chat" width="720"></p>
 
-- **Fast and light:** a native app that idles at about 13 MB of memory in the system tray.
+- **Fast and light:** a native app that idles at about 13 MB of memory in the system tray, [3 to 19 times less than other popular screenshot tools](bench/README.md).
 - **Sharp:** captures at your screen's real resolution, so nothing is scaled or blurred, and saves lossless PNGs.
 - **Yours to delete:** every upload can be removed from the tray menu with **Delete last upload**.
 - **Self-hostable:** point it at your own [Squirrel server](https://github.com/SquirrelScreenshot/squirrel-server), or at `localhost` while testing.
 
 > **Windows only for now.** Squirrel 0.1 is the first release and runs on Windows 10 and 11. Linux and macOS versions will be published later.
 
-Full documentation: **[docs.sqrl.abdullahcxd.org](https://docs.sqrl.abdullahcxd.org)**
+Full documentation: **[docs.sqrl.abdullahcxd.org](https://docs.sqrl.abdullahcxd.org)**. Questions and ideas: **[Discord](https://discord.gg/N5qhJW4G9T)**.
+
+## How light is it?
+
+Idle in the tray, measured on a Windows 11 PC (Core Ultra 9 285H, 32 GB), median of 3 runs:
+
+| App | Memory | Private memory | On disk |
+|---|---|---|---|
+| **Squirrel 0.2.0** | **12.7 MB** | **2.4 MB** | **7.9 MB** |
+| Flameshot 15.0 | 38.4 MB | 8.0 MB | 95 MB |
+| Greenshot 1.3 | 68.0 MB | 45.7 MB | 9.4 MB |
+| ShareX 22.5 | 236.9 MB | 128.7 MB | 516.7 MB |
+
+All four use effectively no CPU while waiting. Squirrel's capture overlay appears 48 ms after you press the hotkey. See [`bench/`](bench/README.md) for the method, the caveats and how to run it yourself.
 
 ## Install
 
