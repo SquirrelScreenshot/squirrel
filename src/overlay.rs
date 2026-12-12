@@ -6,6 +6,7 @@ use winit::{
     event::{ElementState, KeyEvent, MouseButton, WindowEvent},
     event_loop::ActiveEventLoop,
     keyboard::{Key, NamedKey},
+    monitor::MonitorHandle,
     window::{CursorIcon, Fullscreen, Window, WindowLevel},
 };
 
@@ -55,14 +56,42 @@ fn rgb(p: &[u8]) -> u32 {
     (p[0] as u32) << 16 | (p[1] as u32) << 8 | p[2] as u32
 }
 
+/// One overlay per screen, so a capture can start on any of them.
+pub fn open_all(el: &ActiveEventLoop) -> Result<Vec<Overlay>, Box<dyn std::error::Error>> {
+    // Capture every screen before any window exists so none can appear in a shot.
+    let shots: Vec<_> = xcap::Monitor::all()?
+        .into_iter()
+        .filter_map(|m| match (m.x(), m.y(), m.capture_image()) {
+            (Ok(x), Ok(y), Ok(shot)) => Some(((x, y), shot)),
+            (.., Err(e)) | (_, Err(e), _) | (Err(e), ..) => {
+                eprintln!("Skipping a screen: {e}");
+                None
+            }
+        })
+        .collect();
+    let mut overlays = Vec::new();
+    for (pos, shot) in shots {
+        // shortcut: pairs xcap and winit screens by physical top-left corner, which both report on Windows; revisit if a platform gives xcap logical coordinates.
+        match el.available_monitors().find(|m| {
+            let p = m.position();
+            (p.x, p.y) == pos
+        }) {
+            Some(monitor) => overlays.push(Overlay::open(el, monitor, shot)?),
+            None => eprintln!("No window target for the screen at {pos:?}"),
+        }
+    }
+    if overlays.is_empty() {
+        return Err("no screens to capture".into());
+    }
+    Ok(overlays)
+}
+
 impl Overlay {
-    pub fn open(el: &ActiveEventLoop) -> Result<Overlay, Box<dyn std::error::Error>> {
-        // Capture before the window exists so it can't appear in the shot.
-        let monitor = xcap::Monitor::all()?
-            .into_iter()
-            .find(|m| m.is_primary().unwrap_or(false))
-            .ok_or("no primary monitor")?;
-        let shot = monitor.capture_image()?;
+    fn open(
+        el: &ActiveEventLoop,
+        monitor: MonitorHandle,
+        shot: RgbaImage,
+    ) -> Result<Overlay, Box<dyn std::error::Error>> {
         let dim = shot
             .pixels()
             .map(|p| rgb(&p.0.map(|c| (c as u32 * 55 / 100) as u8)))
@@ -73,7 +102,7 @@ impl Overlay {
             .with_window_icon(winit::window::Icon::from_rgba(crate::logo::render(32), 32, 32).ok()) // shown in Alt+Tab
             .with_decorations(false)
             .with_resizable(false)
-            .with_fullscreen(Some(Fullscreen::Borderless(el.primary_monitor())))
+            .with_fullscreen(Some(Fullscreen::Borderless(Some(monitor))))
             .with_window_level(WindowLevel::AlwaysOnTop);
         #[cfg(windows)]
         let attrs =

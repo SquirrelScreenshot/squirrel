@@ -67,7 +67,7 @@ struct App {
     hotkey: Option<HotKey>,
     items: Items,
     tray: Option<TrayIcon>, // kept alive here, the icon disappears when dropped
-    overlay: Option<Overlay>,
+    overlays: Vec<Overlay>, // one per screen while capturing
     settings_open: bool,
 }
 
@@ -119,11 +119,11 @@ impl App {
     }
 
     fn capture(&mut self, el: &ActiveEventLoop) {
-        if self.overlay.is_some() {
+        if !self.overlays.is_empty() {
             return;
         }
-        match Overlay::open(el) {
-            Ok(o) => self.overlay = Some(o),
+        match overlay::open_all(el) {
+            Ok(o) => self.overlays = o,
             Err(e) => eprintln!("Capture failed: {e}"),
         }
     }
@@ -207,14 +207,14 @@ impl ApplicationHandler<UserEvent> for App {
     }
 
     fn window_event(&mut self, _el: &ActiveEventLoop, id: WindowId, event: WindowEvent) {
-        let Some(o) = self.overlay.as_mut().filter(|o| o.window.id() == id) else {
+        let Some(o) = self.overlays.iter_mut().find(|o| o.window.id() == id) else {
             return;
         };
         match o.handle(event) {
             Action::None => {}
-            Action::Cancel => self.overlay = None, // dropping it closes the window
+            Action::Cancel => self.overlays.clear(), // dropping them closes the windows on every screen
             Action::Select(img) => {
-                self.overlay = None;
+                self.overlays.clear();
                 let (settings, history) = (self.settings.clone(), self.dir.join("history.json"));
                 // Encode/upload off the UI thread so the overlay vanishes instantly.
                 self.background(move || save_and_share(&settings, &history, &img));
@@ -367,7 +367,7 @@ fn main() {
             quit: MenuItem::new("Quit", true, None),
         },
         tray: None,
-        overlay: None,
+        overlays: Vec::new(),
         settings_open: false,
     };
     app.load_settings();
