@@ -15,22 +15,22 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v7
+      - uses: Swatinem/rust-cache@v2
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }} # PR and Dependabot runs only read it, so they can't evict main's
       - run: cargo fmt --check
       - run: cargo clippy --all-targets --locked -- -D warnings
 
   test:
-    name: Unit tests
+    name: Tests
+    # Unit tests, then the app's real upload and delete code against the latest squirrel-server.
+    # One job so the test binary is compiled once.
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v7
-      - run: cargo test --locked
-
-  e2e:
-    name: Upload end to end
-    # Runs the app's real upload and delete code against the latest squirrel-server.
-    runs-on: windows-latest
-    steps:
-      - uses: actions/checkout@v7
+      - uses: Swatinem/rust-cache@v2
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }} # PR and Dependabot runs only read it, so they can't evict main's
       - uses: actions/checkout@v7
         with:
           repository: SquirrelScreenshot/squirrel-server
@@ -38,8 +38,8 @@ jobs:
       - uses: oven-sh/setup-bun@v2
       - run: bun install --frozen-lockfile
         working-directory: server
-      - name: Build the tests
-        run: cargo test --locked --no-run
+      - name: Unit tests
+        run: cargo test --locked
       - name: Run the upload tests against the server
         # One step on purpose: Windows runners stop a step's background processes when the step ends.
         shell: pwsh
@@ -67,6 +67,10 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v7
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: release # the Installer job in CI saves it from main
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - name: Install NSIS
         shell: pwsh
         run: |

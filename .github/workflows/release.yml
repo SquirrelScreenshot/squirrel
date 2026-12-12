@@ -13,6 +13,10 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v7
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: release # the Installer job in CI saves it from main
+          save-if: ${{ github.ref == 'refs/heads/main' }}
 
       - name: Check the tag matches Cargo.toml
         shell: pwsh

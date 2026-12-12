@@ -14,5 +14,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - run: cargo install cargo-audit --locked
+      - uses: taiki-e/install-action@v2 # a prebuilt binary, instead of compiling it every run
+        with:
+          tool: cargo-audit
       - run: cargo audit
